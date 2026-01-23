@@ -63,7 +63,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                    Icon(Icons.construction, color: Colors.white, size: 48),
                    SizedBox(height: 12),
-                   Text("Contractor App", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                   Text("SiteLedger", style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),

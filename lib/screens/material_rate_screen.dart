@@ -177,15 +177,73 @@ class _AddMaterialRateScreenState extends State<AddMaterialRateScreen> {
         );
 
         await FirebaseFirestore.instance.collection('material_rates').add(material.toMap());
+        
+        // Auto-update work entries for the effective date
+        await _updateExistingEntries(uid, material.name, rate, selectedDate);
+
         if (!mounted) return;
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Rate Updated!")));
       }
-    } catch (e) {
+    } catch (e, stack) {
+      debugPrint("Error saving rate: $e\n$stack");
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _updateExistingEntries(String uid, String matName, double newRate, DateTime date) async {
+    try {
+      final start = DateTime(date.year, date.month, date.day);
+      final end = start.add(const Duration(days: 1));
+
+      final snapshot = await FirebaseFirestore.instance
+          .collection('work_entries')
+          .where('userId', isEqualTo: uid)
+          .where('date', isGreaterThanOrEqualTo: start, isLessThan: end)
+          .get();
+
+      int updatedCount = 0;
+      final batch = FirebaseFirestore.instance.batch();
+
+      for (var doc in snapshot.docs) {
+        final data = doc.data();
+        List<dynamic> materials = List.from(data['materials'] ?? []);
+        bool changed = false;
+
+        final updatedMaterials = materials.map((m) {
+          final map = m as Map<String, dynamic>;
+          if (map['name'] == matName) {
+            // Found the material, update rate
+            // Note: We leave amountPaid as is. The user can update it manually if needed.
+            changed = true;
+            return {
+              ...map,
+              'rate': newRate,
+            };
+          }
+          return map;
+        }).toList();
+
+        if (changed) {
+          batch.update(doc.reference, {'materials': updatedMaterials});
+          updatedCount++;
+        }
+      }
+
+      if (updatedCount > 0) {
+        await batch.commit();
+        if (mounted) {
+           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+             content: Text("Updated $updatedCount work entries for ${DateFormat('dd MMM').format(date)}"),
+             backgroundColor: Colors.green,
+           ));
+        }
+      }
+    } catch (e) {
+      debugPrint("Error updating existing entries: $e");
     }
   }
 

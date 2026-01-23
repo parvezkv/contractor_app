@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:contractor_app/theme/app_theme.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:contractor_app/screens/debug_connection_screen.dart';
+
 
 class ProjectDetailsScreen extends StatefulWidget {
   final Project project;
@@ -32,10 +32,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
       appBar: AppBar(
         title: Text(widget.project.name),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.bug_report, color: Colors.red),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DebugConnectionScreen())),
-          ),
+
           IconButton(
             icon: const Icon(Icons.share),
             onPressed: () => _showShareDialog(),
